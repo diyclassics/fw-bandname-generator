@@ -2,6 +2,29 @@
 
 {% block title %}FW Bandname Generator{% endblock %}
 
+{% block metas %}
+{{ super() }}
+{% set page_title = self.title() %}
+{% set description = description|default("Generate band names from James Joyce's Finnegans Wake and claim your favorites.") %}
+{% set image = url_for('static', filename='social-preview.png', _external=True) %}
+{% set image_alt = "A vinyl record rises from an open book beside the words Finnegans Wake Band Name Generator." %}
+<meta name="description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FW Bandname Generator">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ preview_url|default(request.base_url) }}">
+<meta property="og:image" content="{{ image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ image_alt }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ page_title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ image }}">
+<meta name="twitter:image:alt" content="{{ image_alt }}">
+{% endblock %}
+
 {% block styles %}
 {{ super() }}
 <style>

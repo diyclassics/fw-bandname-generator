@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Gallery - FW Bandname Generator{% endblock %}
+{% set description = "Browse the band names readers have claimed from Finnegans Wake." %}
+{% if pagination.page > 1 %}
+    {% set preview_url = url_for('main_bp.gallery', page=pagination.page, _external=True) %}
+{% endif %}
 
 {% block page_content %}
 <div class="row">
