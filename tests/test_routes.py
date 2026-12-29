@@ -7,8 +7,75 @@ Day 26: Coverage improvement for routes.py
 - Leaderboard
 """
 
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlsplit
+
 import pytest
 from app.models import db, User, ClaimedBandName
+
+
+class MetaTags(HTMLParser):
+    """Read the server-rendered metadata as a link preview client would."""
+
+    def __init__(self, response):
+        super().__init__()
+        self.tags = {}
+        self.feed(response.get_data(as_text=True).partition('</head>')[0])
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'meta':
+            attrs = dict(attrs)
+            key = attrs.get('property') or attrs.get('name')
+            if key:
+                self.tags[key] = attrs.get('content')
+
+
+class TestLinkPreviews:
+    @pytest.mark.parametrize('path, title', [
+        ('/', 'Finnegans Wake Band Name Generator'),
+        ('/gallery', 'Gallery - FW Bandname Generator'),
+        ('/leaderboard', 'Leaderboard - FW Bandname Generator'),
+    ])
+    def test_public_pages(self, client, path, title):
+        response = client.get(path + '?utm_source=example', base_url='https://example.org')
+        tags = MetaTags(response).tags
+        assert tags['viewport']
+        assert tags['og:type'] == 'website'
+        assert tags['og:url'] == 'https://example.org' + path
+        assert tags['og:title'] == tags['twitter:title'] == title
+        assert tags['description'] == tags['og:description'] == tags['twitter:description']
+        assert tags['description']
+        assert tags['twitter:card'] == 'summary_large_image'
+        assert tags['og:image'] == tags['twitter:image']
+        assert tags['og:image'].startswith('https://example.org/')
+        assert tags['og:image:alt'] == tags['twitter:image:alt']
+
+    def test_band_name_and_permalink(self, client):
+        name = 'The "Wake" & Friends'
+        response = client.get('/band', query_string={'name': name, 'utm_source': 'test'})
+        tags = MetaTags(response).tags
+        assert tags['og:title'] == tags['twitter:title'] == f'{name} - FW Bandname Generator'
+        assert name in tags['description']
+        link = urlsplit(tags['og:url'])
+        assert link.path == '/band'
+        assert parse_qs(link.query) == {'name': [name]}
+
+    def test_preview_image_is_served(self, client):
+        tags = MetaTags(client.get('/')).tags
+        with client.get(urlsplit(tags['og:image']).path) as image:
+            assert image.status_code == 200
+            assert image.mimetype == 'image/png'
+
+    def test_dashboard_metadata_is_generic(self, logged_in_client):
+        client, user_id = logged_in_client
+        user = db.session.get(User, user_id)
+        response = client.get('/user/dashboard?source=private')
+        assert response.status_code == 200
+        tags = MetaTags(response).tags
+        assert tags['og:url'] == 'http://localhost/user/dashboard'
+        for value in tags.values():
+            assert user.username not in value
+            assert user.email not in value
 
 
 class TestIndexRoute:
@@ -194,6 +261,7 @@ class TestGalleryRoute:
         # Second page
         response = client.get('/gallery?page=2')
         assert response.status_code == 200
+        assert MetaTags(response).tags['og:url'] == 'http://localhost/gallery?page=2'
 
 
 class TestErrorPages:

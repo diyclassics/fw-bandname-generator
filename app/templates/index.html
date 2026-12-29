@@ -1,5 +1,13 @@
 {% extends "base.html" %}
-{% block title %}FW Bandname Generator{% endblock %}
+{# Keep previews for the random generator stable. Only permalinks name a specific band. #}
+{% set is_band_page = request.endpoint == 'main_bp.band' and bandname %}
+{% block title -%}
+    {% if is_band_page %}{{ bandname }} - FW Bandname Generator{% else %}Finnegans Wake Band Name Generator{% endif %}
+{%- endblock %}
+{% if is_band_page %}
+    {% set preview_url = shareable_url %}
+    {% set description = "View " ~ bandname ~ " and discover more band names in James Joyce's Finnegans Wake." %}
+{% endif %}
 
 {% block page_styles %}
 <style>
